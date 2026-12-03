@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>กรรมการกิตติมศักดิ์ · ประกวดคอสตูม</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="brand">
+    <span class="tag">กรรมการกิตติมศักดิ์</span>
+    <h1>โหวตตามเกณฑ์</h1>
+    <p>4 เกณฑ์ เกณฑ์ละ 1 คะแนน</p>
+  </header>
+
+  <!-- 1) ใส่ชื่อ -->
+  <section class="screen active" id="s-name">
+    <div class="card">
+      <h2>ชื่อกรรมการ</h2>
+      <p class="sub">ใส่ชื่อ-นามสกุลของคุณ</p>
+      <label class="field" for="jname">ชื่อ-นามสกุล</label>
+      <input type="text" id="jname" placeholder="เช่น สมชาย ใจดี" autocomplete="name">
+      <div class="row-btns"><button class="btn" id="goVote" disabled>ถัดไป</button></div>
+    </div>
+  </section>
+
+  <!-- 2) ให้คะแนน -->
+  <section class="screen" id="s-vote">
+    <div class="card">
+      <div class="who" id="who"></div>
+      <div class="steps" id="steps"></div>
+
+      <!-- เลือกทีละเกณฑ์ -->
+      <div id="stepPick">
+        <div class="step-head">
+          <span class="step-no" id="stepNo"></span>
+          <h2 id="stepTitle"></h2>
+          <p class="sub" id="stepDesc"></p>
+        </div>
+        <input type="text" class="cfilter" id="cfilter" placeholder="🔍 ค้นหาชื่อหรือเบอร์ผู้ประกวด" autocomplete="off" hidden>
+        <div class="grid" id="grid"></div>
+        <div class="actionbar stack">
+          <div class="sel-info" id="selInfo"></div>
+          <div class="ab-btns">
+            <button class="btn ghost" id="back">ย้อนกลับ</button>
+            <button class="btn" id="next" disabled>ถัดไป</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ตรวจทานก่อนยืนยัน -->
+      <div id="stepReview" hidden>
+        <div class="step-head">
+          <span class="step-no">ตรวจทาน</span>
+          <h2>สรุปคะแนนที่ให้</h2>
+          <p class="sub">แตะ “แก้” เพื่อเปลี่ยนเกณฑ์นั้น จะให้คนเดียวกันหลายเกณฑ์ก็ได้</p>
+        </div>
+        <div class="review" id="review"></div>
+        <div class="actionbar">
+          <div class="ab-btns">
+            <button class="btn ghost" id="back2">ย้อนกลับ</button>
+            <button class="btn" id="submit">ยืนยันการให้คะแนน</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3) สำเร็จ -->
+  <section class="screen" id="s-done">
+    <div class="card done">
+      <div class="badge">✓</div>
+      <h2>บันทึกคะแนนแล้ว</h2>
+      <p class="sub" id="doneText"></p>
+      <div class="summary" id="summary"></div>
+    </div>
+  </section>
+
+  <!-- 4) ให้คะแนนไปแล้ว -->
+  <section class="screen" id="s-already">
+    <div class="card done warn">
+      <div class="badge">!</div>
+      <h2>ชื่อนี้ให้คะแนนไปแล้ว</h2>
+      <p class="sub" id="alreadyText"></p>
+      <button class="btn ghost" onclick="restart()">กลับ</button>
+    </div>
+  </section>
+
+  <!-- 5) ปิดโหวต -->
+  <section class="screen" id="s-closed">
+    <div class="card done closed">
+      <div class="badge">⏰</div>
+      <h2>หมดเวลาให้คะแนนแล้ว</h2>
+      <p class="sub">ขอบคุณกรรมการทุกท่าน หากยังไม่ได้ให้คะแนนกรุณาติดต่อสตาฟ</p>
+    </div>
+  </section>
+
+  <p class="foot">ระบบโหวตประกวดคอสตูม</p>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script>
+  let judgeName = "", picks = {};
+  const jname = document.getElementById("jname");
+  const goVote = document.getElementById("goVote");
+
+  jname.addEventListener("input", () => (goVote.disabled = norm(jname.value).length < 2));
+  jname.addEventListener("keydown", (e) => { if (e.key === "Enter" && !goVote.disabled) goVote.click(); });
+
+  goVote.addEventListener("click", () => {
+    if (!isOpen()) return show("s-closed");
+    judgeName = jname.value.trim().replace(/\s+/g, " ");
+    const db = loadDB();
+    const prev = db.judges[norm(judgeName)];
+    if (prev) {
+      document.getElementById("alreadyText").textContent = `${prev.name} ให้คะแนนไปแล้วเมื่อ ${timeTH(prev.time)} · ให้ซ้ำไม่ได้`;
+      return show("s-already");
+    }
+    if (Object.keys(db.judges).length >= JUDGE_COUNT) {
+      document.getElementById("alreadyText").textContent = `กรรมการให้คะแนนครบ ${JUDGE_COUNT} คนแล้ว กรุณาติดต่อสตาฟ`;
+      return show("s-already");
+    }
+    picks = {}; step = 0; cfilter.value = "";
+    document.getElementById("who").innerHTML =
+      `<span>กรรมการ: <b>${esc(judgeName)}</b></span><button class="change" onclick="restart()">แก้ชื่อ</button>`;
+    render();
+    show("s-vote");
+  });
+
+  // ---------- wizard: ทีละเกณฑ์ ----------
+  let step = 0; // 0..CRITERIA.length-1 = เลือก, CRITERIA.length = ตรวจทาน
+  const cfilter = document.getElementById("cfilter");
+
+  function render() {
+    const N = CRITERIA.length;
+    document.getElementById("steps").innerHTML =
+      CRITERIA.map((k, i) => `<button class="dot-step ${i === step ? "cur" : ""} ${picks[k.key] ? "done" : ""}" data-step="${i}" title="${esc(k.label)}">${i + 1}</button>`).join("") +
+      `<button class="dot-step ${step === N ? "cur" : ""}" data-step="${N}" ${Object.keys(picks).length < N ? "disabled" : ""}>✓</button>`;
+
+    const reviewing = step === N;
+    document.getElementById("stepPick").hidden = reviewing;
+    document.getElementById("stepReview").hidden = !reviewing;
+
+    if (reviewing) {
+      const all = numberedContestants("");
+      document.getElementById("review").innerHTML = CRITERIA.map((k, i) => {
+        const c = all.find((x) => x.id === picks[k.key]);
+        return `<div class="rv-row">
+          <img src="${c.photo}" alt="">
+          <div><small>${i + 1}. ${esc(k.label)}</small><b>เบอร์ ${c.no} · ${esc(c.name)}</b></div>
+          <button class="icon-btn" data-step="${i}">แก้</button>
+        </div>`;
+      }).join("");
+      return;
+    }
+
+    const k = CRITERIA[step];
+    document.getElementById("stepNo").textContent = `เกณฑ์ ${step + 1} / ${N} · 1 คะแนน`;
+    document.getElementById("stepTitle").textContent = k.label;
+    document.getElementById("stepDesc").textContent = k.desc || "";
+    cfilter.hidden = contestants().length < SEARCH_FROM;
+    document.getElementById("grid").innerHTML = pickCardsHTML(numberedContestants(cfilter.value), picks[k.key]);
+    document.getElementById("selInfo").innerHTML = selInfoHTML(picks[k.key], "ยังไม่ได้เลือกสำหรับเกณฑ์นี้");
+    document.getElementById("back").disabled = step === 0;
+    const next = document.getElementById("next");
+    next.disabled = !picks[k.key];
+    next.textContent = step === N - 1 ? "ตรวจทาน" : "ถัดไป";
+  }
+
+  function go(i) { step = i; cfilter.value = ""; render(); window.scrollTo(0, 0); }
+
+  cfilter.addEventListener("input", render);
+  document.getElementById("grid").addEventListener("click", (ev) => {
+    const b = ev.target.closest(".pick");
+    if (b) { picks[CRITERIA[step].key] = b.dataset.c; render(); }
+  });
+  document.getElementById("next").addEventListener("click", () => go(step + 1));
+  document.getElementById("back").addEventListener("click", () => step > 0 && go(step - 1));
+  document.getElementById("back2").addEventListener("click", () => go(CRITERIA.length - 1));
+  document.getElementById("steps").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-step]"); if (b && !b.disabled) go(+b.dataset.step);
+  });
+  document.getElementById("review").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-step]"); if (b) go(+b.dataset.step);
+  });
+
+  document.getElementById("submit").addEventListener("click", () => {
+    if (!isOpen()) return show("s-closed");
+    const db = loadDB();
+    const key = norm(judgeName);
+    if (db.judges[key]) return goVote.click();
+    db.judges[key] = { name: judgeName, picks: { ...picks }, time: Date.now() };
+    saveDB(db);
+    document.getElementById("doneText").textContent = `ขอบคุณคุณ ${judgeName} สรุปคะแนนที่ให้:`;
+    document.getElementById("summary").innerHTML = CRITERIA.map((k) =>
+      `<div><span>${esc(k.label)}</span><b>${esc(contestantById(picks[k.key]).name)}</b></div>`).join("");
+    show("s-done");
+  });
+
+  function restart() {
+    if (!isOpen()) return show("s-closed");
+    judgeName = ""; picks = {}; show("s-name"); jname.focus();
+  }
+
+  // ปิดโหวตอยู่ → แสดงหน้าหมดเวลาทันทีหลังสแกน
+  if (!isOpen()) show("s-closed");
+  window.addEventListener("storage", (e) => e.key === SETTINGS_KEY && !isOpen() && show("s-closed"));
+</script>
+</body>
+</html>

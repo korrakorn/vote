@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>โหวตมหาชน · ประกวดคอสตูม</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="brand">
+    <span class="tag">โหวตมหาชน</span>
+    <h1>ประกวดคอสตูม</h1>
+    <p>โหวตได้คนละ 1 ครั้ง</p>
+  </header>
+
+  <!-- 1) ค้นหาพนักงาน -->
+  <section class="screen active" id="s-search">
+    <div class="card">
+      <h2>ค้นหาตัวเอง</h2>
+      <p class="sub">พิมพ์รหัสพนักงาน หรือชื่อ (ไทย/อังกฤษ)</p>
+      <label class="field" for="q">รหัสหรือชื่อ</label>
+      <input type="text" id="q" placeholder="เช่น 70074 หรือ กรกร" autocomplete="off" inputmode="search">
+      <ul class="results" id="results"></ul>
+    </div>
+  </section>
+
+  <!-- 2) เลือกผู้ประกวด -->
+  <section class="screen" id="s-vote">
+    <div class="card">
+      <div class="who" id="who"></div>
+      <h2>Aware Costume Contest 2026</h2>
+      <p class="sub">แตะรูปเพื่อเลือก 1 คน แล้วกดยืนยันด้านล่าง</p>
+      <input type="text" class="cfilter" id="cfilter" placeholder="🔍 ค้นหาชื่อหรือเบอร์ผู้ประกวด" autocomplete="off" hidden>
+      <div class="grid" id="grid"></div>
+      <div class="actionbar">
+        <div class="sel-info" id="selInfo"></div>
+        <button class="btn" id="submit" disabled>ยืนยันโหวต</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3) สำเร็จ -->
+  <section class="screen" id="s-done">
+    <div class="card done">
+      <div class="badge">✓</div>
+      <h2>โหวตสำเร็จแล้ว</h2>
+      <p class="sub" id="doneText"></p>
+      <button class="btn ghost" onclick="restart()">กลับหน้าแรก</button>
+    </div>
+  </section>
+
+  <!-- 4) โหวตไปแล้ว -->
+  <section class="screen" id="s-already">
+    <div class="card done warn">
+      <div class="badge">!</div>
+      <h2>คุณโหวตไปแล้ว</h2>
+      <p class="sub" id="alreadyText"></p>
+      <button class="btn ghost" onclick="restart()">กลับหน้าแรก</button>
+    </div>
+  </section>
+
+  <!-- 5) ปิดโหวต -->
+  <section class="screen" id="s-closed">
+    <div class="card done closed">
+      <div class="badge">⏰</div>
+      <h2>หมดเวลาโหวตแล้ว</h2>
+      <p class="sub">ขอบคุณที่ร่วมสนุก รอลุ้นผลประกาศรางวัลได้เลย</p>
+    </div>
+  </section>
+
+  <p class="foot">ระบบโหวตประกวดคอสตูม</p>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script>
+  let me = null, choice = null;
+  const q = document.getElementById("q");
+  const results = document.getElementById("results");
+
+  function search() {
+    const term = norm(q.value);
+    if (!term) { results.innerHTML = ""; return; }
+    const db = loadDB();
+    const hits = voters().filter((e) =>
+      e.id.includes(term) || norm(e.en).includes(term) || norm(e.th).includes(term)
+    ).slice(0, 20);
+    if (!hits.length) { results.innerHTML = '<li class="empty">ไม่พบรายชื่อ ลองพิมพ์ใหม่ หรือติดต่อสตาฟ</li>'; return; }
+    results.innerHTML = hits.map((e) => `
+      <li><button data-id="${esc(e.id)}">
+        <span class="id">${esc(e.id)}</span>
+        <span class="nm">${esc(e.th)}<small>${esc(e.en)}${e.dept ? " · " + esc(e.dept) : ""}</small></span>
+        ${db.public[e.id] ? '<span class="voted">โหวตแล้ว</span>' : ""}
+      </button></li>`).join("");
+  }
+  q.addEventListener("input", search);
+  results.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button[data-id]");
+    if (b) pickEmployee(b.dataset.id);
+  });
+
+  function pickEmployee(id) {
+    me = voters().find((e) => e.id === id);
+    if (!me) return restart();
+    const prev = loadDB().public[id];
+    if (prev) {
+      document.getElementById("alreadyText").textContent =
+        `${me.th} (${me.id}) โหวตให้ ${contestantById(prev.contestant)?.name || "-"} ไปแล้วเมื่อ ${timeTH(prev.time)} · โหวตซ้ำไม่ได้`;
+      return show("s-already");
+    }
+    choice = null; cfilter.value = "";
+    document.getElementById("who").innerHTML =
+      `<span>ผู้โหวต: <b>${esc(me.th)}</b> · ${esc(me.id)}</span><button class="change" onclick="restart()">ไม่ใช่ฉัน</button>`;
+    renderGrid();
+    show("s-vote");
+  }
+
+  const cfilter = document.getElementById("cfilter");
+  function renderGrid() {
+    cfilter.hidden = contestants().length < SEARCH_FROM;
+    document.getElementById("grid").innerHTML = pickCardsHTML(numberedContestants(cfilter.value), choice);
+    document.getElementById("selInfo").innerHTML = selInfoHTML(choice, "ยังไม่ได้เลือกผู้ประกวด");
+    document.getElementById("submit").disabled = !choice;
+  }
+  cfilter.addEventListener("input", renderGrid);
+  document.getElementById("grid").addEventListener("click", (ev) => {
+    const b = ev.target.closest(".pick");
+    if (b) { choice = b.dataset.c; renderGrid(); }
+  });
+
+  document.getElementById("submit").addEventListener("click", () => {
+    if (!me || !choice) return;
+    if (!isOpen()) return show("s-closed");
+    const db = loadDB();
+    if (db.public[me.id]) return pickEmployee(me.id); // กันกดซ้ำ
+    db.public[me.id] = { contestant: choice, time: Date.now() };
+    saveDB(db);
+    document.getElementById("doneText").textContent =
+      `${me.th} โหวตให้ ${contestantById(choice).name} เรียบร้อย ขอบคุณที่ร่วมสนุก`;
+    show("s-done");
+  });
+
+  function restart() {
+    if (!isOpen()) return show("s-closed");
+    me = null; choice = null; q.value = ""; results.innerHTML = "";
+    show("s-search"); q.focus();
+  }
+
+  // ปิดโหวตอยู่ → แสดงหน้าหมดเวลาทันทีหลังสแกน
+  if (!isOpen()) show("s-closed");
+  window.addEventListener("storage", (e) => e.key === SETTINGS_KEY && !isOpen() && show("s-closed"));
+</script>
+</body>
+</html>

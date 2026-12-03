@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR โหวตประกวดคอสตูม</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap wide">
+  <header class="brand">
+    <span class="tag">Costume Contest</span>
+    <h1>Aware Costume Contest 2026</h1>
+    <p>เปิดบนจอได้เลย หรือกดปุ่มด้านล่างเพื่อเปิดหน้าพิมพ์แยกทีละ QR (A4)</p>
+  </header>
+
+  <div class="qr-grid">
+    <div class="card qr-card">
+      <div class="kind">สำหรับทุกคนในงาน</div>
+      <h2>โหวตมหาชน</h2>
+      <p class="sub">ค้นชื่อหรือรหัสพนักงาน แล้วเลือก 1 คน</p>
+      <div class="qr" id="qrPublic"></div><br>
+      <a class="link" id="linkPublic" href="public.html">public.html</a>
+      <div class="row-btns"><a class="btn small" href="qr-public.html">🖨 หน้าพิมพ์ QR มหาชน</a></div>
+    </div>
+    <div class="card qr-card judge">
+      <div class="kind">เฉพาะกรรมการกิตติมศักดิ์</div>
+      <h2>โหวตตามเกณฑ์</h2>
+      <p class="sub">ใส่ชื่อ แล้วเลือกผู้ประกวดตาม 4 เกณฑ์</p>
+      <div class="qr" id="qrJudge"></div><br>
+      <a class="link" id="linkJudge" href="judge.html">judge.html</a>
+      <div class="row-btns"><a class="btn small judge-btn" href="qr-judge.html">🖨 หน้าพิมพ์ QR กรรมการ</a></div>
+    </div>
+  </div>
+
+  <p class="foot"><a href="admin.html">หน้าแอดมิน: สรุปผล</a></p>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/qrcode.js"></script>
+<script>
+  function drawQR(elId, linkId, page) {
+    const base = SITE_URL ? SITE_URL.replace(/\/?$/, "/") : location.href;
+    const url = new URL(page, base).href;
+    const qr = qrcode(0, "M");
+    qr.addData(url);
+    qr.make();
+    document.getElementById(elId).innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+    const a = document.getElementById(linkId);
+    a.href = url;
+    a.textContent = url;
+  }
+  drawQR("qrPublic", "linkPublic", "public.html");
+  drawQR("qrJudge", "linkJudge", "judge.html");
+</script>
+</body>
+</html>

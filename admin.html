@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แอดมิน · สรุปผลประกวดคอสตูม</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap wide">
+  <header class="brand">
+    <span class="tag">Admin</span>
+    <h1>Aware Costume Contest 2026</h1>
+    <p id="updated"></p>
+  </header>
+
+  <!-- PIN -->
+  <section class="screen active" id="s-pin">
+    <div class="card" style="max-width:420px;margin:0 auto">
+      <h2>เข้าหน้าแอดมิน</h2>
+      <p class="sub">ใส่รหัสแอดมิน</p>
+      <input type="password" id="pin" placeholder="รหัส" inputmode="numeric">
+      <div class="row-btns"><button class="btn" id="pinBtn">เข้าสู่ระบบ</button></div>
+      <p class="progress" id="pinErr"></p>
+    </div>
+  </section>
+
+  <!-- Dashboard -->
+  <section class="screen" id="s-admin">
+
+    <div class="card status-card" id="statusCard">
+      <div class="status-info">
+        <span class="dot"></span>
+        <div>
+          <div class="status-title" id="statusTitle"></div>
+          <div class="note" id="statusNote"></div>
+        </div>
+      </div>
+      <button class="btn" id="toggleBtn"></button>
+      <div class="progress-wrap" id="progressWrap"></div>
+    </div>
+
+    <nav class="tabs" id="tabs">
+      <button data-tab="summary" class="on">📊 สรุปผล</button>
+      <button data-tab="employees">👥 รายชื่อพนักงาน</button>
+      <button data-tab="contestants">👗 ผู้เข้าประกวด</button>
+    </nav>
+
+    <div class="tab-panel" id="tab-summary">
+      <div class="toolbar">
+        <button class="btn small light" onclick="render()">รีเฟรช</button>
+        <button class="btn small light" onclick="exportCSV()">ดาวน์โหลด CSV</button>
+        <button class="btn small light" onclick="window.print()">พิมพ์</button>
+        <button class="btn small" id="resetBtn">🗑 เคลียร์ผลโหวต</button>
+      </div>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="card">
+        <h2>อันดับและรางวัล</h2>
+        <p class="sub" id="formula"></p>
+        <div class="legend"><span class="p">ส่วนจากมหาชน</span><span class="j">ส่วนจากกรรมการ</span></div>
+        <div class="scroll"><table class="t" id="rank"></table></div>
+      </div>
+
+      <div class="card">
+        <h2>คะแนนกรรมการแยกตามเกณฑ์</h2>
+        <p class="sub">เรียงจากคะแนนกรรมการรวมมากไปน้อย</p>
+        <div class="v-scroll"><table class="t sticky-head" id="crit"></table></div>
+      </div>
+
+      <div class="card">
+        <h2>กรรมการที่ให้คะแนนแล้ว <span class="note" id="jCount"></span></h2>
+        <div class="v-scroll"><table class="t sticky-head" id="judges"></table></div>
+      </div>
+
+      <div class="card">
+        <h2>รายชื่อผู้โหวตมหาชน</h2>
+        <div class="v-tools">
+          <input type="text" id="vSearch" placeholder="🔍 ค้นหารหัส ชื่อ หรือแผนก" autocomplete="off">
+          <div class="v-filter" id="vFilter">
+            <button data-f="all" class="on">ทั้งหมด <span id="cAll"></span></button>
+            <button data-f="voted">โหวตแล้ว <span id="cVoted"></span></button>
+            <button data-f="not">ยังไม่โหวต <span id="cNot"></span></button>
+          </div>
+        </div>
+        <div class="v-scroll"><table class="t sticky-head" id="voters"></table></div>
+        <p class="note" id="vCount"></p>
+      </div>
+
+    </div>
+
+    <div class="tab-panel" id="tab-employees" hidden>
+      <div class="card">
+        <h2>รายชื่อพนักงานที่เข้าร่วม</h2>
+        <p class="sub">ผู้มีสิทธิ์โหวตมหาชน = สถานะ <b>Active</b> และ<b>ไม่ได้เป็นผู้ประกวด</b> · แก้สถานะได้จากช่องเลือกในตาราง</p>
+        <div class="emp-stats" id="empStats"></div>
+        <div class="emp-actions">
+          <label class="btn small file-btn">📥 นำเข้า Excel / CSV<input type="file" id="empFile" accept=".xlsx,.xls,.csv"></label>
+          <a class="btn small light" href="template-employees.xlsx" download>📄 ดาวน์โหลดเทมเพลต</a>
+          <button class="btn small light" id="empExport">📤 ส่งออก Excel</button>
+          <button class="btn small light" id="empAddToggle">＋ เพิ่มทีละคน</button>
+        </div>
+        <div class="emp-add" id="empAdd" hidden>
+          <input type="text" id="aId" placeholder="รหัสพนักงาน">
+          <input type="text" id="aTh" placeholder="ชื่อ-นามสกุล (ไทย)">
+          <input type="text" id="aEn" placeholder="ชื่อ-นามสกุล (อังกฤษ)">
+          <input type="text" id="aDept" placeholder="แผนก">
+          <button class="btn small" id="aSave">เพิ่ม</button>
+        </div>
+        <p class="progress" id="empMsg"></p>
+        <div class="v-tools">
+          <input type="text" id="eSearch" placeholder="🔍 ค้นหารหัส ชื่อ หรือแผนก" autocomplete="off">
+          <div class="e-filters">
+            <label><span>แผนก</span><select id="eDept" class="sel"></select></label>
+            <label><span>สถานะ</span><select id="eStatus" class="sel"></select></label>
+            <label><span>ผู้ประกวด</span><select id="eContest" class="sel"></select></label>
+            <label><span>การโหวต</span><select id="eVote" class="sel"></select></label>
+            <button class="btn small ghost" id="eClear">ล้างตัวกรอง</button>
+          </div>
+        </div>
+        <div class="v-scroll"><table class="t sticky-head" id="empTable"></table></div>
+        <p class="note" id="empCount"></p>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-contestants" hidden>
+      <div class="card">
+        <h2>เพิ่มผู้เข้าประกวด</h2>
+        <p class="sub">ค้นหาพนักงานแล้วเลือก ระบบจะตั้งสถานะ “ผู้ประกวด” ในแท็บรายชื่อพนักงานให้อัตโนมัติ (คนนั้นจะโหวตมหาชนไม่ได้)</p>
+        <div class="c-add">
+          <label class="upload" id="newDrop">
+            <input type="file" accept="image/*" id="newFile">
+            <img id="newPreview" alt="" hidden>
+            <span id="newHint">＋ เลือกรูป</span>
+          </label>
+          <div class="c-add-fields">
+            <label class="field">พนักงาน</label>
+            <div class="emp-pick" id="newPick"></div>
+            <label class="field" for="newName">ชื่อเล่น / ชื่อที่ใช้ประกวด</label>
+            <input type="text" id="newName" placeholder="เช่น น้ำหวาน">
+            <button class="btn" id="addBtn" disabled>เพิ่มผู้เข้าประกวด</button>
+          </div>
+        </div>
+        <p class="progress" id="cMsg"></p>
+      </div>
+
+      <div class="card">
+        <h2>รายชื่อผู้เข้าประกวด <span class="note" id="cCount"></span></h2>
+        <input type="text" id="cSearch" class="c-search" placeholder="🔍 ค้นหาชื่อเล่น ชื่อพนักงาน รหัส หรือแผนก" autocomplete="off">
+        <div class="c-list" id="cList"></div>
+      </div>
+
+    </div>
+
+    <p class="foot">Mockup: คะแนนเก็บในเบราว์เซอร์ของเครื่องนี้เท่านั้น</p>
+  </section>
+</div>
+
+<!-- popup ยืนยัน -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="modal-icon" id="mIcon">🔓</div>
+    <h3 id="mTitle"></h3>
+    <div class="modal-body" id="mBody"></div>
+    <div class="modal-btns">
+      <button class="btn ghost" id="mCancel">ยกเลิก</button>
+      <button class="btn" id="mOk">ยืนยัน</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/xlsx.full.min.js"></script>
+<script src="js/store.js"></script>
+<script>
+  // ---------- PIN ----------
+  const pin = document.getElementById("pin");
+  function login() {
+    if (pin.value === ADMIN_PIN) {
+      try { sessionStorage.setItem("costumeAdmin", "1"); } catch (e) {}
+      show("s-admin"); render(); restoreTab();
+    } else document.getElementById("pinErr").textContent = "รหัสไม่ถูกต้อง";
+  }
+  document.getElementById("pinBtn").addEventListener("click", login);
+  pin.addEventListener("keydown", (e) => e.key === "Enter" && login());
+  try { if (sessionStorage.getItem("costumeAdmin") === "1") { show("s-admin"); } } catch (e) {}
+
+  // ---------- render ----------
+  function render() {
+    renderStatus();
+    const { db, rows, pubCount } = tally();
+    const judgeCount = Object.keys(db.judges).length;
+    const maxPub = Math.max(0, ...rows.map((r) => r.pub));
+    const awareIds = maxPub > 0 ? rows.filter((r) => r.pub === maxPub).map((r) => r.id) : [];
+    const maxScore = Math.max(1, ...rows.map((r) => r.score));
+    const f1 = (n) => n.toFixed(1);
+    document.getElementById("formula").textContent =
+      `คะแนนรวม (เต็ม 100) = % คะแนนมหาชน × ${Math.round(PUBLIC_WEIGHT * 100)}% + % คะแนนกรรมการ × ${Math.round(JUDGE_WEIGHT * 100)}% · เสมอกันให้คนที่ได้คะแนนกรรมการมากกว่าอยู่ก่อน · ขวัญใจ Aware ดูจากคะแนนมหาชนอย่างเดียว`;
+    const anyVotes = pubCount + judgeCount > 0;
+
+    document.getElementById("updated").textContent = "อัปเดตล่าสุด " + new Date().toLocaleTimeString("th-TH");
+
+    document.getElementById("stats").innerHTML = `
+      <div class="stat"><div class="lbl">โหวตมหาชน</div><div class="val">${pubCount}<small> / ${voters().length} คน</small></div></div>
+      <div class="stat"><div class="lbl">กรรมการให้คะแนนแล้ว</div><div class="val">${judgeCount}<small> / ${JUDGE_COUNT} คน</small></div></div>
+      <div class="stat"><div class="lbl">คะแนนกรรมการที่ใช้แล้ว</div><div class="val">${judgeCount * CRITERIA.length}<small> / ${JUDGE_COUNT * CRITERIA.length}</small></div></div>
+      <div class="stat"><div class="lbl">ผู้เข้าประกวด</div><div class="val">${contestants().length}<small> คน</small></div></div>`;
+
+    document.getElementById("rank").innerHTML = `
+      <tr><th>อันดับ</th><th>ผู้ประกวด</th><th class="num">มหาชน</th><th class="num">กรรมการ</th><th class="num">คะแนนรวม</th><th class="barcol"></th><th>รางวัล</th></tr>
+      ${rows.map((r, i) => {
+        const awards = [];
+        if (anyVotes) {
+          if (i < 3) awards.push(`<span class="award">ที่ ${i + 1}</span>`);
+          else awards.push('<span class="award hm">ชมเชย</span>');
+          if (awareIds.includes(r.id)) awards.push('<span class="award aware">ขวัญใจ Aware</span>');
+        }
+        return `<tr>
+          <td><span class="rank ${anyVotes && i < 3 ? "r" + (i + 1) : ""}">${i + 1}</span></td>
+          <td><div class="person"><img src="${r.photo}" alt=""><b>${esc(r.name)}</b></div></td>
+          <td class="num">${r.pub}<br><span class="note">${f1(r.pubPct)}%</span></td>
+          <td class="num">${r.judge}<br><span class="note">${f1(r.judgePct)}%</span></td>
+          <td class="num tot">${f1(r.score)}</td>
+          <td class="barcol"><div class="bar" style="width:${Math.max(8, (r.score / maxScore) * 100)}%">
+            <i class="p" style="width:${r.score ? (r.pubPart / r.score) * 100 : 0}%"></i><i class="j" style="width:${r.score ? (r.judgePart / r.score) * 100 : 0}%"></i></div></td>
+          <td>${awards.join(" ") || '<span class="note">ยังไม่มีคะแนน</span>'}</td></tr>`;
+      }).join("")}`;
+
+    const byJudge = [...rows].sort((a, b) => b.judge - a.judge);
+    document.getElementById("crit").innerHTML = `
+      <thead><tr><th>ผู้ประกวด</th>${CRITERIA.map((k, i) => `<th class="num" title="${esc(k.label)}">${esc(k.label)}</th>`).join("")}<th class="num">รวม</th></tr></thead>
+      <tbody>${byJudge.map((r) => `<tr><td><div class="person"><img src="${r.photo}" alt=""><b>${esc(r.name)}</b></div></td>${CRITERIA.map((k) =>
+        `<td class="num">${r.byCrit[k.key] || '<span class="note">0</span>'}</td>`).join("")}<td class="num tot">${r.judge}</td></tr>`).join("")}</tbody>`;
+
+    const js = Object.values(db.judges).sort((a, b) => a.time - b.time);
+    document.getElementById("judges").innerHTML = js.length
+      ? `<thead><tr><th>#</th><th>กรรมการ</th>${CRITERIA.map((k) => `<th>${esc(k.label)}</th>`).join("")}<th>เวลา</th></tr></thead>
+         <tbody>${js.map((j, i) => `<tr><td>${i + 1}</td><td><b>${esc(j.name)}</b></td>${CRITERIA.map((k) =>
+           `<td>${esc(contestantById(j.picks[k.key])?.name || "-")}</td>`).join("")}<td class="nowrap">${new Date(j.time).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}</td></tr>`).join("")}</tbody>`
+      : '<tr><td class="note">ยังไม่มีกรรมการให้คะแนน</td></tr>';
+
+    document.getElementById("jCount").textContent = `(${js.length} / ${JUDGE_COUNT} คน)`;
+    renderVoters(db);
+  }
+
+  // ---------- รายชื่อผู้โหวตมหาชน (ค้นหา + กรอง + เลื่อน) ----------
+  let vFilter = "all";
+  function renderVoters(db = loadDB()) {
+    const term = norm(document.getElementById("vSearch").value);
+    const VOTERS = voters();
+    const voted = VOTERS.filter((e) => db.public[e.id]).length;
+    document.getElementById("cAll").textContent = VOTERS.length;
+    document.getElementById("cVoted").textContent = voted;
+    document.getElementById("cNot").textContent = VOTERS.length - voted;
+
+    const list = VOTERS.filter((e) => {
+      const v = db.public[e.id];
+      if (vFilter === "voted" && !v) return false;
+      if (vFilter === "not" && v) return false;
+      return !term || e.id.includes(term) || norm(e.th).includes(term) || norm(e.en).includes(term) || norm(e.dept).includes(term);
+    }).sort((a, b) => {
+      // คนที่โหวตล่าสุดขึ้นก่อน แล้วตามด้วยคนที่ยังไม่โหวต (เรียงรหัส)
+      const va = db.public[a.id], vb = db.public[b.id];
+      if (va && vb) return vb.time - va.time;
+      if (va || vb) return va ? -1 : 1;
+      return a.id.localeCompare(b.id);
+    });
+
+    document.getElementById("voters").innerHTML = `
+      <thead><tr><th>รหัส</th><th>ชื่อ</th><th class="col-status">สถานะ</th><th>โหวตให้</th><th>เวลา</th><th></th></tr></thead>
+      <tbody>${list.length ? list.map((e) => {
+        const v = db.public[e.id];
+        return `<tr><td>${esc(e.id)}</td><td>${esc(e.th)}<br><span class="note">${esc(e.en)}${e.dept ? " · " + esc(e.dept) : ""}</span></td>
+          <td class="col-status">${v ? '<span class="chip ok">โหวตแล้ว</span>' : '<span class="chip">ยังไม่โหวต</span>'}</td>
+          <td>${v ? esc(contestantById(v.contestant)?.name || "-") : '<span class="note">—</span>'}</td>
+          <td class="nowrap">${v ? new Date(v.time).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) : ""}</td>
+          <td>${v ? `<button class="unlock-btn" data-unlock="${esc(e.id)}" title="ปลดล็อคให้โหวตใหม่">🔓<span class="ul-txt"> ปลดล็อค</span></button>` : ""}</td></tr>`;
+      }).join("") : '<tr><td colspan="6" class="note" style="text-align:center;padding:18px">ไม่พบรายชื่อ</td></tr>'}</tbody>`;
+    document.getElementById("vCount").textContent = `แสดง ${list.length} จาก ${VOTERS.length} คน (เฉพาะผู้มีสิทธิ์โหวต)`;
+  }
+  document.getElementById("vSearch").addEventListener("input", () => renderVoters());
+  document.getElementById("vFilter").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-f]"); if (!b) return;
+    vFilter = b.dataset.f;
+    document.querySelectorAll("#vFilter button").forEach((x) => x.classList.toggle("on", x === b));
+    renderVoters();
+  });
+
+  // ---------- export ----------
+  function exportCSV() {
+    const { db, rows } = tally();
+    const lines = [["อันดับ", "ผู้ประกวด", "คะแนนมหาชน", "% มหาชน", "คะแนนกรรมการ", "% กรรมการ", "คะแนนรวม (เต็ม 100)", ...CRITERIA.map((k) => k.label)]];
+    rows.forEach((r, i) => lines.push([i + 1, r.name, r.pub, r.pubPct.toFixed(1), r.judge, r.judgePct.toFixed(1), r.score.toFixed(2), ...CRITERIA.map((k) => r.byCrit[k.key])]));
+    lines.push([], ["รหัส", "ชื่อ", "โหวตให้", "เวลา"]);
+    const ok = new Set(voters().map((e) => e.id));
+    Object.entries(db.public).filter(([id]) => ok.has(id)).forEach(([id, v]) => {
+      const e = employees().find((x) => x.id === id);
+      lines.push([id, e ? e.th : "", contestantById(v.contestant)?.name || "", new Date(v.time).toISOString()]);
+    });
+    lines.push([], ["กรรมการ", ...CRITERIA.map((k) => k.label)]);
+    Object.values(db.judges).forEach((j) => lines.push([j.name, ...CRITERIA.map((k) => contestantById(j.picks[k.key])?.name || "")]));
+    const csv = "﻿" + lines.map((l) => l.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "costume-vote-results.csv";
+    a.click();
+  }
+
+  // ---------- reset (กด 2 ครั้งเพื่อยืนยัน) ----------
+  const resetBtn = document.getElementById("resetBtn");
+  let armed = null;
+  resetBtn.addEventListener("click", () => {
+    if (!armed) {
+      resetBtn.textContent = "กดอีกครั้งเพื่อยืนยันการเคลียร์";
+      armed = setTimeout(() => { armed = null; resetBtn.textContent = "🗑 เคลียร์ผลโหวต"; }, 4000);
+      return;
+    }
+    clearTimeout(armed); armed = null; resetBtn.textContent = "🗑 เคลียร์ผลโหวต";
+    resetDB(); render(); renderContestants();
+    document.getElementById("updated").textContent = "เคลียร์ผลโหวตแล้ว · พร้อมเริ่มใหม่";
+  });
+
+  // ---------- เปิด/ปิดโหวต ----------
+  function renderStatus() {
+    const open = isOpen();
+    document.getElementById("statusCard").classList.toggle("is-closed", !open);
+    document.getElementById("statusTitle").textContent = open ? "เปิดรับโหวตอยู่" : "ปิดโหวตแล้ว";
+    document.getElementById("statusNote").textContent = open
+      ? "ทุกคนสแกน QR แล้วโหวตได้ตามปกติ"
+      : "คนที่สแกน QR จะเห็นข้อความ “หมดเวลาโหวตแล้ว”";
+    const b = document.getElementById("toggleBtn");
+    b.textContent = open ? "ปิดโหวต" : "เปิดโหวตอีกครั้ง";
+    b.className = "btn " + (open ? "" : "go");
+    renderProgress();
+  }
+  // ความคืบหน้าการโหวต
+  function renderProgress() {
+    const { db, pubCount } = tally();
+    const totalV = voters().length;
+    const judgeDone = Object.keys(db.judges).length;
+    const pct = (a, b) => (b ? Math.min(100, Math.round((a / b) * 100)) : 0);
+    const bar = (label, a, b, cls) => {
+      const p = pct(a, b);
+      return `<div class="pg">
+        <div class="pg-top"><span>${label}</span><b>${p}%</b></div>
+        <div class="pg-bar ${cls}"><i style="width:${p}%"></i></div>
+        <div class="pg-sub">${a} / ${b} คน${b - a > 0 ? ` · เหลือ ${b - a} คน` : " · ครบแล้ว ✓"}</div>
+      </div>`;
+    };
+    document.getElementById("progressWrap").innerHTML =
+      bar("โหวตมหาชน", pubCount, totalV, "p") + bar("กรรมการกิตติมศักดิ์", Math.min(judgeDone, JUDGE_COUNT), JUDGE_COUNT, "j");
+  }
+
+  document.getElementById("toggleBtn").addEventListener("click", async () => {
+    const open = isOpen();
+    const { pubCount } = tally();
+    const totalV = voters().length, judgeDone = Object.keys(loadDB().judges).length;
+    const yes = await confirmDialog(open ? {
+      icon: "⏰", title: "ปิดโหวตตอนนี้?",
+      body: `<p>โหวตมหาชนแล้ว <b>${pubCount} / ${totalV}</b> คน · กรรมการ <b>${judgeDone} / ${JUDGE_COUNT}</b> คน</p>
+             <p class="note">หลังปิด คนที่สแกน QR จะเห็นข้อความ “หมดเวลาโหวตแล้ว” และโหวตเพิ่มไม่ได้ (เปิดใหม่ได้ภายหลัง)</p>`,
+      ok: "ปิดโหวต",
+    } : {
+      icon: "✅", title: "เปิดโหวตอีกครั้ง?",
+      body: `<p class="note">ทุกคนจะสแกน QR แล้วโหวตได้อีกครั้ง คะแนนเดิมยังอยู่ครบ</p>`,
+      ok: "เปิดโหวต",
+    });
+    if (!yes) return;
+    saveSettings({ ...loadSettings(), open: !open });
+    renderStatus();
+  });
+
+  // ---------- จัดการผู้เข้าประกวด ----------
+  const cMsg = (t) => (document.getElementById("cMsg").textContent = t || "");
+
+  function fileToDataURL(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 600 / img.width);
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * scale);
+        cv.height = Math.round(img.height * scale);
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(img.src);
+        resolve(cv.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = reject;
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  // ตั้งค่าสถานะ "ผู้ประกวด" ในรายชื่อพนักงานให้ตรงกับรายชื่อผู้เข้าประกวด
+  function syncContestantFlags(prevIds = []) {
+    const linked = new Set(contestants().map((c) => c.empId).filter(Boolean));
+    const list = employees();
+    let changed = false;
+    list.forEach((e) => {
+      if (linked.has(e.id) && !e.contestant) { e.contestant = true; changed = true; }
+      if (prevIds.includes(e.id) && !linked.has(e.id) && e.contestant) { e.contestant = false; changed = true; }
+    });
+    if (changed) saveEmployees(list);
+  }
+
+  // เตือนถ้าคนที่เลือกโหวตไปแล้ว (โหวตจะไม่ถูกนับเมื่อเป็นผู้ประกวด)
+  async function okToMakeContestant(emp) {
+    const v = loadDB().public[emp.id];
+    if (!v || !canVote(emp)) return true;
+    return confirmDialog({
+      icon: "⚠️", title: "คนนี้โหวตไปแล้ว",
+      body: `<p><b>${esc(emp.th || emp.id)}</b> โหวตให้ <b>${esc(contestantById(v.contestant)?.name || "-")}</b> ไว้แล้ว</p>
+             <p class="note">เมื่อเป็นผู้ประกวด โหวตนี้จะไม่ถูกนับคะแนน</p>`,
+      ok: "ยืนยัน",
+    });
+  }
+
+  // ช่องค้นหาพนักงาน (ใช้ทั้งตอนเพิ่มและตอนผูกกับคนเดิม)
+  function makeEmpPicker(box, { onPick, selected = null, exclude = () => new Set() }) {
+    let chosen = selected;
+    const draw = () => {
+      if (chosen) {
+        box.innerHTML = `<div class="ep-chosen"><span>👤 <b>${esc(chosen.th || chosen.id)}</b> · ${esc(chosen.id)}${chosen.dept ? " · " + esc(chosen.dept) : ""}</span>
+          <button type="button" class="ep-change">เปลี่ยน</button></div>`;
+        box.querySelector(".ep-change").onclick = () => { chosen = null; onPick(null); draw(); box.querySelector("input").focus(); };
+        return;
+      }
+      box.innerHTML = `<input type="text" placeholder="🔍 พิมพ์รหัส ชื่อ หรือแผนก" autocomplete="off"><ul class="ep-results"></ul>`;
+      const inp = box.querySelector("input"), ul = box.querySelector("ul");
+      inp.oninput = () => {
+        const t = norm(inp.value);
+        if (!t) { ul.innerHTML = ""; return; }
+        const ex = exclude();
+        // แสดงเฉพาะคนที่ Active และยังไม่ได้อยู่ในรายชื่อผู้เข้าประกวด
+        const hits = employees()
+          .filter((e) => e.active && !ex.has(e.id))
+          .filter((e) => e.id.includes(t) || norm(e.th).includes(t) || norm(e.en).includes(t) || norm(e.dept).includes(t))
+          .slice(0, 8);
+        ul.innerHTML = hits.length ? hits.map((e) => `<li><button type="button" data-id="${esc(e.id)}">
+            <b>${esc(e.id)}</b> ${esc(e.th)} <small>${esc(e.en)}${e.dept ? " · " + esc(e.dept) : ""}${e.contestant ? " · ผู้ประกวด (ยังไม่มีรูป)" : ""}</small></button></li>`).join("")
+          : '<li class="empty">ไม่พบรายชื่อ (แสดงเฉพาะคนที่ Active และยังไม่ได้เพิ่มเป็นผู้เข้าประกวด)</li>';
+      };
+      ul.onclick = async (ev) => {
+        const b = ev.target.closest("button[data-id]"); if (!b) return;
+        const emp = employees().find((e) => e.id === b.dataset.id);
+        if (!(await okToMakeContestant(emp))) return;
+        chosen = emp; onPick(emp); draw();
+      };
+    };
+    draw();
+  }
+  const linkedIds = () => new Set(contestants().map((c) => c.empId).filter(Boolean));
+
+  function renderContestants() {
+    const list = contestants();
+    const emps = employees();
+    const rows = tally().rows;
+    const t = norm(document.getElementById("cSearch").value);
+    document.getElementById("cCount").textContent = `(${list.length} คน)`;
+    const shown = list.map((c, i) => ({ c, i, e: emps.find((x) => x.id === c.empId) }))
+      .filter(({ c, e }) => !t || norm(c.name).includes(t) || (e && (e.id.includes(t) || norm(e.th).includes(t) || norm(e.en).includes(t) || norm(e.dept).includes(t))));
+    document.getElementById("cList").innerHTML = shown.length ? shown.map(({ c, i, e }) => {
+      const r = rows.find((x) => x.id === c.id);
+      return `<div class="c-row" data-i="${i}">
+        <span class="c-no">${i + 1}</span>
+        <label class="upload small" title="เปลี่ยนรูป">
+          <input type="file" accept="image/*" data-act="photo">
+          <img src="${c.photo}" alt="">
+          <span class="swap">เปลี่ยนรูป</span>
+        </label>
+        <div class="c-info">
+          <input type="text" value="${esc(c.name)}" data-act="name" aria-label="ชื่อเล่น">
+          <div class="c-emp" data-pick="${i}">${e
+            ? `👤 ${esc(e.th || e.id)} · ${esc(e.id)}${e.dept ? " · " + esc(e.dept) : ""} <button type="button" class="link-btn" data-act="relink">เปลี่ยน</button>`
+            : c.empId ? `<span class="warn-t">⚠️ ไม่พบรหัส ${esc(c.empId)} ในรายชื่อพนักงาน</span> <button type="button" class="link-btn" data-act="relink">เลือกใหม่</button>`
+            : `<span class="note">ยังไม่ได้เลือกพนักงาน</span> <button type="button" class="link-btn" data-act="relink">เลือกพนักงาน</button>`}</div>
+          ${r && r.total > 0 ? `<span class="note">มีคะแนนแล้ว: มหาชน ${r.pub} · กรรมการ ${r.judge}</span>` : ""}
+        </div>
+        <button class="icon-btn" data-act="del" title="ลบ" ${list.length <= 1 ? "disabled" : ""}>🗑</button>
+      </div>`;
+    }).join("") : '<p class="empty">ไม่พบผู้เข้าประกวด</p>';
+  }
+  document.getElementById("cSearch").addEventListener("input", renderContestants);
+
+  const cList = document.getElementById("cList");
+  cList.addEventListener("change", async (ev) => {
+    const row = ev.target.closest(".c-row"); if (!row) return;
+    const act = ev.target.dataset.act; if (act !== "name" && act !== "photo") return;
+    const list = contestants().map((c) => ({ ...c }));
+    const c = list[+row.dataset.i];
+    if (act === "name") {
+      const v = ev.target.value.trim();
+      if (!v) { ev.target.value = c.name; return; }
+      c.name = v;
+    } else if (ev.target.files[0]) {
+      c.photo = await fileToDataURL(ev.target.files[0]);
+    } else return;
+    if (!saveContestants(list)) return cMsg("บันทึกไม่ได้ พื้นที่เก็บเต็ม ลองใช้รูปที่เล็กลง");
+    renderContestants(); render();
+  });
+
+  cList.addEventListener("click", async (ev) => {
+    const row = ev.target.closest(".c-row"); if (!row) return;
+    const i = +row.dataset.i;
+    const list = contestants().map((c) => ({ ...c }));
+    const c = list[i];
+
+    if (ev.target.closest("[data-act='relink']")) {
+      const box = row.querySelector(".c-emp");
+      box.classList.add("emp-pick");
+      makeEmpPicker(box, {
+        exclude: () => { const s = linkedIds(); s.delete(c.empId); return s; },
+        onPick: (emp) => {
+          if (!emp) return;
+          const prev = c.empId;
+          c.empId = emp.id;
+          saveContestants(list);
+          syncContestantFlags(prev ? [prev] : []);
+          renderContestants(); render();
+        },
+      });
+      box.querySelector("input")?.focus();
+      return;
+    }
+
+    if (ev.target.closest("[data-act='del']")) {
+      const r = tally().rows.find((x) => x.id === c.id);
+      const yes = await confirmDialog({
+        icon: "🗑", title: `ลบ ${c.name} ออกจากผู้เข้าประกวด?`,
+        body: `${r && r.total ? `<p class="note">มีคะแนนแล้ว (มหาชน ${r.pub} · กรรมการ ${r.judge}) คะแนนนี้จะไม่ถูกนับ</p>` : ""}
+               ${c.empId ? '<p class="note">สถานะ “ผู้ประกวด” ในรายชื่อพนักงานจะถูกเปลี่ยนเป็น “ไม่ใช่” ให้</p>' : ""}`,
+        ok: "ลบ",
+      });
+      if (!yes) return;
+      saveContestants(list.filter((_, k) => k !== i));
+      syncContestantFlags(c.empId ? [c.empId] : []);
+      cMsg(`ลบ ${c.name} แล้ว`); renderContestants(); render();
+    }
+  });
+
+  // ----- เพิ่มผู้เข้าประกวด -----
+  let newPhoto = null, newEmp = null;
+  const newName = document.getElementById("newName"), addBtn = document.getElementById("addBtn");
+  const canAdd = () => (addBtn.disabled = !(newPhoto && newName.value.trim()));
+  const drawNewPicker = () => makeEmpPicker(document.getElementById("newPick"), {
+    exclude: linkedIds,
+    onPick: (emp) => {
+      newEmp = emp;
+      if (emp && !newName.value.trim()) newName.focus();
+      canAdd();
+    },
+  });
+  drawNewPicker();
+  newName.addEventListener("input", canAdd);
+  document.getElementById("newFile").addEventListener("change", async (ev) => {
+    const f = ev.target.files[0]; if (!f) return;
+    newPhoto = await fileToDataURL(f);
+    const p = document.getElementById("newPreview"); p.src = newPhoto; p.hidden = false;
+    document.getElementById("newHint").textContent = "เปลี่ยนรูป";
+    canAdd();
+  });
+  addBtn.addEventListener("click", () => {
+    const list = contestants().map((c) => ({ ...c }));
+    list.push({ id: "c" + Date.now().toString(36), name: newName.value.trim(), photo: newPhoto, empId: newEmp ? newEmp.id : "" });
+    if (!saveContestants(list)) return cMsg("บันทึกไม่ได้ พื้นที่เก็บเต็ม ลองใช้รูปที่เล็กลง");
+    syncContestantFlags();
+    const msg = `เพิ่ม ${newName.value.trim()} แล้ว` + (newEmp ? ` · ${newEmp.th || newEmp.id} ถูกตั้งเป็นผู้ประกวดในรายชื่อพนักงาน` : "");
+    newPhoto = null; newEmp = null; newName.value = ""; document.getElementById("newFile").value = "";
+    document.getElementById("newPreview").hidden = true; document.getElementById("newHint").textContent = "＋ เลือกรูป";
+    drawNewPicker(); canAdd(); cMsg(msg); renderContestants(); render();
+  });
+
+  // ---------- popup ยืนยัน ----------
+  function confirmDialog({ title, body, ok = "ยืนยัน", icon = "🔓" }) {
+    const m = document.getElementById("modal");
+    document.getElementById("mIcon").textContent = icon;
+    document.getElementById("mTitle").textContent = title;
+    document.getElementById("mBody").innerHTML = body;
+    document.getElementById("mOk").textContent = ok;
+    m.hidden = false;
+    document.getElementById("mCancel").focus();
+    return new Promise((resolve) => {
+      const close = (val) => { m.hidden = true; cleanup(); resolve(val); };
+      const onOk = () => close(true), onCancel = () => close(false);
+      const onBg = (e) => { if (e.target === m) close(false); };
+      const onKey = (e) => { if (e.key === "Escape") close(false); };
+      const cleanup = () => {
+        document.getElementById("mOk").removeEventListener("click", onOk);
+        document.getElementById("mCancel").removeEventListener("click", onCancel);
+        m.removeEventListener("click", onBg); document.removeEventListener("keydown", onKey);
+      };
+      document.getElementById("mOk").addEventListener("click", onOk);
+      document.getElementById("mCancel").addEventListener("click", onCancel);
+      m.addEventListener("click", onBg); document.addEventListener("keydown", onKey);
+    });
+  }
+
+  // ---------- ปลดล็อคให้โหวตใหม่ ----------
+  document.getElementById("voters").addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-unlock]"); if (!b) return;
+    const id = b.dataset.unlock;
+    const e = employees().find((x) => x.id === id);
+    const v = loadDB().public[id];
+    if (!v) return render();
+    const yes = await confirmDialog({
+      title: "ปลดล็อคให้โหวตใหม่?",
+      body: `<p><b>${esc(e ? e.th : id)}</b> (${esc(id)}) โหวตให้ <b>${esc(contestantById(v.contestant)?.name || "-")}</b> ไว้เมื่อ ${timeTH(v.time)}</p>
+             <p class="note">ถ้ายืนยัน โหวตนี้จะถูกลบออกจากคะแนน และคนนี้จะโหวตใหม่ได้อีก 1 ครั้ง</p>`,
+      ok: "ปลดล็อค",
+    });
+    if (!yes) return;
+    const db = loadDB();
+    delete db.public[id];
+    saveDB(db);
+    render();
+    document.getElementById("updated").textContent = `ปลดล็อค ${e ? e.th : id} แล้ว · โหวตใหม่ได้`;
+  });
+
+
+  // ---------- แท็บ ----------
+  function openTab(t) {
+    document.querySelectorAll("#tabs [data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
+    document.querySelectorAll(".tab-panel").forEach((p) => (p.hidden = p.id !== "tab-" + t));
+    try { sessionStorage.setItem("costumeAdminTab", t); } catch (e) {}
+    if (t === "employees") renderEmployees();
+    if (t === "contestants") renderContestants();
+  }
+  document.getElementById("tabs").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-tab]"); if (b) openTab(b.dataset.tab);
+  });
+  function restoreTab() {
+    let t = "summary";
+    try { t = sessionStorage.getItem("costumeAdminTab") || "summary"; } catch (e) {}
+    openTab(t);
+  }
+
+  // ---------- รายชื่อพนักงาน ----------
+  const empMsg = (t) => (document.getElementById("empMsg").textContent = t || "");
+
+  function renderEmployees() {
+    const list = employees();
+    const db = loadDB();
+    const n = (f) => list.filter(f).length;
+    document.getElementById("empStats").innerHTML = `
+      <div><b>${list.length}</b><span>ทั้งหมด</span></div>
+      <div><b>${n((e) => e.active)}</b><span>Active</span></div>
+      <div><b>${n((e) => !e.active)}</b><span>Inactive</span></div>
+      <div><b>${n((e) => e.contestant)}</b><span>ผู้ประกวด</span></div>
+      <div class="hl"><b>${n(canVote)}</b><span>มีสิทธิ์โหวต</span></div>`;
+
+    // ตัวกรอง (แสดงจำนวนในแต่ละตัวเลือก)
+    const voteOf = (e) => (db.public[e.id] ? "voted" : "not");
+    const setOpts = (id, opts) => {
+      const el = document.getElementById(id), cur = el.value;
+      el.innerHTML = opts.map(([v, label, f]) => `<option value="${esc(v)}">${esc(label)} (${list.filter(f).length})</option>`).join("");
+      el.value = opts.some(([v]) => v === cur) ? cur : opts[0][0];
+      el.classList.toggle("active-f", el.value !== opts[0][0]);
+    };
+    const depts = [...new Set(list.map((e) => e.dept).filter(Boolean))].sort((a, b) => a.localeCompare(b, "th"));
+    setOpts("eDept", [["", "ทุกแผนก", () => true], ...depts.map((d) => [d, d, (e) => e.dept === d])]);
+    setOpts("eStatus", [["", "ทั้งหมด", () => true], ["active", "Active", (e) => e.active], ["inactive", "Inactive", (e) => !e.active]]);
+    setOpts("eContest", [["", "ทั้งหมด", () => true], ["no", "ไม่ใช่", (e) => !e.contestant], ["yes", "ใช่", (e) => e.contestant]]);
+    setOpts("eVote", [["", "ทั้งหมด", () => true], ["voter", "มีสิทธิ์โหวต", canVote], ["voted", "โหวตแล้ว", (e) => voteOf(e) === "voted"], ["not", "ยังไม่โหวต (มีสิทธิ์)", (e) => canVote(e) && voteOf(e) === "not"]]);
+
+    const term = norm(document.getElementById("eSearch").value);
+    const f = (id) => document.getElementById(id).value;
+    const rows = list.filter((e) => {
+      if (f("eDept") && e.dept !== f("eDept")) return false;
+      if (f("eStatus") === "active" && !e.active) return false;
+      if (f("eStatus") === "inactive" && e.active) return false;
+      if (f("eContest") === "yes" && !e.contestant) return false;
+      if (f("eContest") === "no" && e.contestant) return false;
+      if (f("eVote") === "voter" && !canVote(e)) return false;
+      if (f("eVote") === "voted" && voteOf(e) !== "voted") return false;
+      if (f("eVote") === "not" && !(canVote(e) && voteOf(e) === "not")) return false;
+      return !term || e.id.includes(term) || norm(e.th).includes(term) || norm(e.en).includes(term) || norm(e.dept).includes(term);
+    });
+
+    const cByEmp = Object.fromEntries(contestants().filter((c) => c.empId).map((c) => [c.empId, c.name]));
+    document.getElementById("empTable").innerHTML = `
+      <thead><tr><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>แผนก</th><th>สถานะ</th><th>ผู้ประกวด</th><th>การโหวต</th><th></th></tr></thead>
+      <tbody>${rows.length ? rows.map((e) => {
+        const v = db.public[e.id];
+        const vote = v ? (canVote(e) ? '<span class="chip ok">โหวตแล้ว</span>' : '<span class="chip warn" title="ไม่ถูกนับเพราะไม่มีสิทธิ์โหวต">โหวตแล้ว (ไม่นับ)</span>')
+                       : (canVote(e) ? '<span class="chip">ยังไม่โหวต</span>' : '<span class="note">—</span>');
+        return `<tr data-id="${esc(e.id)}">
+          <td>${esc(e.id)}</td>
+          <td>${esc(e.th)}<br><span class="note">${esc(e.en)}</span></td>
+          <td>${esc(e.dept) || '<span class="note">—</span>'}</td>
+          <td><select class="sel st ${e.active ? "on" : "off"}" data-act="active">
+                <option value="1" ${e.active ? "selected" : ""}>Active</option>
+                <option value="0" ${!e.active ? "selected" : ""}>Inactive</option></select></td>
+          <td><select class="sel ct ${e.contestant ? "yes" : ""}" data-act="contestant">
+                <option value="0" ${!e.contestant ? "selected" : ""}>ไม่ใช่</option>
+                <option value="1" ${e.contestant ? "selected" : ""}>ใช่</option></select>
+                ${cByEmp[e.id] ? `<div class="note">👗 ${esc(cByEmp[e.id])}</div>` : ""}</td>
+          <td>${vote}</td>
+          <td><button class="icon-btn" data-act="del" title="ลบ">🗑</button></td>
+        </tr>`;
+      }).join("") : '<tr><td colspan="7" class="note" style="text-align:center;padding:18px">ไม่พบรายชื่อ</td></tr>'}</tbody>`;
+    document.getElementById("empCount").textContent = `แสดง ${rows.length} จาก ${list.length} คน`;
+  }
+
+  ["eSearch"].forEach((id) => document.getElementById(id).addEventListener("input", renderEmployees));
+  ["eDept", "eStatus", "eContest", "eVote"].forEach((id) => document.getElementById(id).addEventListener("change", renderEmployees));
+  document.getElementById("eClear").addEventListener("click", () => {
+    ["eDept", "eStatus", "eContest", "eVote"].forEach((id) => (document.getElementById(id).value = ""));
+    document.getElementById("eSearch").value = "";
+    renderEmployees();
+  });
+
+  // เปลี่ยนสถานะ / ผู้ประกวด
+  document.getElementById("empTable").addEventListener("change", async (ev) => {
+    const sel = ev.target.closest("select[data-act]"); if (!sel) return;
+    const id = sel.closest("tr").dataset.id;
+    const list = employees();
+    const e = list.find((x) => x.id === id); if (!e) return;
+    const next = { ...e, [sel.dataset.act]: sel.value === "1" };
+    const linkedC = contestants().find((c) => c.empId === id);
+    if (sel.dataset.act === "contestant" && !next.contestant && linkedC) {
+      const yes = await confirmDialog({
+        icon: "👗", title: "คนนี้อยู่ในรายชื่อผู้เข้าประกวด",
+        body: `<p><b>${esc(e.th || e.id)}</b> ผูกกับผู้เข้าประกวดชื่อ <b>${esc(linkedC.name)}</b></p>
+               <p class="note">ถ้ายืนยัน จะยกเลิกการผูกกับพนักงานคนนี้ (ผู้เข้าประกวดยังอยู่ในหน้าโหวต ถ้าจะเอาออกให้ลบในแท็บผู้เข้าประกวด)</p>`,
+        ok: "ยกเลิกการผูก",
+      });
+      if (!yes) return renderEmployees();
+      saveContestants(contestants().map((c) => (c.empId === id ? { ...c, empId: "" } : c)));
+    }
+    const v = loadDB().public[id];
+    if (v && canVote(e) && !canVote(next)) {
+      const yes = await confirmDialog({
+        icon: "⚠️",
+        title: "คนนี้โหวตไปแล้ว",
+        body: `<p><b>${esc(e.th || e.id)}</b> โหวตให้ <b>${esc(contestantById(v.contestant)?.name || "-")}</b> ไว้แล้ว</p>
+               <p class="note">ถ้าเปลี่ยนเป็น ${sel.dataset.act === "active" ? "Inactive" : "ผู้ประกวด"} โหวตนี้จะไม่ถูกนับคะแนน
+               (ถ้าเปลี่ยนกลับ โหวตจะกลับมานับเหมือนเดิม)</p>`,
+        ok: "เปลี่ยนสถานะ",
+      });
+      if (!yes) return renderEmployees();
+    }
+    Object.assign(e, next);
+    saveEmployees(list);
+    renderEmployees(); render();
+  });
+
+  // ลบพนักงาน
+  document.getElementById("empTable").addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-act='del']"); if (!b) return;
+    const id = b.closest("tr").dataset.id;
+    const e = employees().find((x) => x.id === id);
+    const v = loadDB().public[id];
+    const yes = await confirmDialog({
+      icon: "🗑",
+      title: "ลบรายชื่อนี้?",
+      body: `<p><b>${esc(e?.th || id)}</b> (${esc(id)})${e?.dept ? " · " + esc(e.dept) : ""}</p>
+             ${v ? '<p class="note">คนนี้โหวตแล้ว โหวตจะถูกลบไปด้วย</p>' : ""}
+             <p class="note">ถ้าแค่ลงชื่อแต่ไม่มางาน แนะนำให้เปลี่ยนเป็น Inactive แทนการลบ</p>`,
+      ok: "ลบ",
+    });
+    if (!yes) return;
+    saveEmployees(employees().filter((x) => x.id !== id));
+    if (v) { const db = loadDB(); delete db.public[id]; saveDB(db); }
+    empMsg(`ลบ ${e?.th || id} แล้ว`);
+    renderEmployees(); render();
+  });
+
+  // เพิ่มทีละคน
+  document.getElementById("empAddToggle").addEventListener("click", () => {
+    const box = document.getElementById("empAdd"); box.hidden = !box.hidden;
+    if (!box.hidden) document.getElementById("aId").focus();
+  });
+  document.getElementById("aSave").addEventListener("click", () => {
+    const val = (id) => document.getElementById(id).value.trim();
+    const id = val("aId");
+    if (!id) return empMsg("กรุณาใส่รหัสพนักงาน");
+    const list = employees();
+    if (list.some((e) => e.id === id)) return empMsg(`รหัส ${id} มีอยู่แล้ว`);
+    list.push({ id, th: val("aTh"), en: val("aEn"), dept: val("aDept"), active: true, contestant: false });
+    saveEmployees(list);
+    ["aId", "aTh", "aEn", "aDept"].forEach((x) => (document.getElementById(x).value = ""));
+    empMsg(`เพิ่ม ${id} แล้ว`);
+    renderEmployees(); render();
+  });
+
+  // ----- นำเข้า Excel / CSV -----
+  const hn = (h) => String(h || "").toLowerCase().replace(/[\s()\-_.:]/g, "");
+  function fieldOf(h) {
+    h = hn(h);
+    if (!h) return null;
+    if (["รหัสพนักงาน", "รหัส", "employeeid", "empid", "id", "code", "staffid"].includes(h) || h.includes("รหัส")) return "id";
+    if (h.includes("อังกฤษ") || h.includes("english") || h === "nameen" || h === "en") return "en";
+    if (h.includes("ไทย") || h.includes("thai") || h === "nameth" || h === "th") return "th";
+    if (h.includes("แผนก") || h.includes("ฝ่าย") || h.includes("dept") || h.includes("department")) return "dept";
+    if (h.includes("สถานะ") || h.includes("status")) return "status";
+    if (h.includes("ประกวด") || h.includes("contest")) return "contestant";
+    if (["ชื่อ", "ชื่อนามสกุล", "name", "fullname"].includes(h)) return "th";
+    return null;
+  }
+  const parseActive = (v) => {
+    const s = norm(v);
+    if (!s) return true;
+    return !(s.startsWith("in") || s.startsWith("un") || s.includes("ไม่") || ["0", "false", "no", "n"].includes(s));
+  };
+  const parseYes = (v) => ["ใช่", "yes", "y", "true", "1", "x", "✓", "/", "ผู้ประกวด"].includes(norm(v));
+
+  document.getElementById("empFile").addEventListener("change", async (ev) => {
+    const file = ev.target.files[0]; ev.target.value = "";
+    if (!file) return;
+    try {
+      const wb = /\.csv$/i.test(file.name)
+        ? XLSX.read(await file.text(), { type: "string" })
+        : XLSX.read(await file.arrayBuffer(), { type: "array" });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const grid = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", raw: false });
+      const hr = grid.slice(0, 10).findIndex((r) => r.some((c) => fieldOf(c) === "id"));
+      if (hr < 0) return empMsg("ไม่พบคอลัมน์ “รหัสพนักงาน” ในไฟล์ ลองใช้เทมเพลต");
+      const cols = {};
+      grid[hr].forEach((c, i) => { const f = fieldOf(c); if (f && cols[f] === undefined) cols[f] = i; });
+      const out = new Map(); let skipped = 0, dup = 0;
+      grid.slice(hr + 1).forEach((r) => {
+        const id = String(r[cols.id] ?? "").trim();
+        if (!id) { if (r.some((c) => String(c).trim())) skipped++; return; }
+        if (out.has(id)) dup++;
+        out.set(id, {
+          id,
+          th: cols.th !== undefined ? r[cols.th] : "",
+          en: cols.en !== undefined ? r[cols.en] : "",
+          dept: cols.dept !== undefined ? r[cols.dept] : "",
+          active: cols.status !== undefined ? parseActive(r[cols.status]) : true,
+          contestant: cols.contestant !== undefined ? parseYes(r[cols.contestant]) : false,
+        });
+      });
+      const list = [...out.values()].map(normEmp);
+      if (!list.length) return empMsg("ไม่พบรายชื่อในไฟล์");
+      const c = (f) => list.filter(f).length;
+      const missing = ["th", "en", "dept", "status", "contestant"].filter((f) => cols[f] === undefined);
+      const yes = await confirmDialog({
+        icon: "📥",
+        title: `นำเข้ารายชื่อ ${list.length} คน?`,
+        body: `<p>Active ${c((e) => e.active)} · Inactive ${c((e) => !e.active)} · ผู้ประกวด ${c((e) => e.contestant)}<br>
+               <b>มีสิทธิ์โหวต ${c(canVote)} คน</b></p>
+               <p class="note">รายชื่อเดิม ${employees().length} คนจะถูกแทนที่ทั้งหมด (โหวตที่มีอยู่ยังเก็บไว้ตามรหัสพนักงาน)</p>
+               ${skipped ? `<p class="note">ข้าม ${skipped} แถวที่ไม่มีรหัส</p>` : ""}
+               ${dup ? `<p class="note">รหัสซ้ำ ${dup} แถว ใช้แถวล่าสุด</p>` : ""}
+               ${missing.length ? `<p class="note">ไม่พบคอลัมน์: ${missing.map((f) => ({ th: "ชื่อไทย", en: "ชื่ออังกฤษ", dept: "แผนก", status: "สถานะ (ถือว่า Active)", contestant: "ผู้ประกวด (ถือว่าไม่ใช่)" })[f]).join(", ")}</p>` : ""}`,
+        ok: "นำเข้า",
+      });
+      if (!yes) return;
+      if (!saveEmployees(list)) return empMsg("บันทึกไม่ได้ พื้นที่เก็บเต็ม");
+      empMsg(`นำเข้า ${list.length} คนจาก ${file.name} แล้ว`);
+      renderEmployees(); render();
+    } catch (err) {
+      empMsg("อ่านไฟล์ไม่ได้ กรุณาใช้ไฟล์ .xlsx หรือ .csv");
+    }
+  });
+
+  // ----- ส่งออก Excel -----
+  document.getElementById("empExport").addEventListener("click", () => {
+    const db = loadDB();
+    const aoa = [["รหัสพนักงาน", "ชื่อ-นามสกุล (ไทย)", "ชื่อ-นามสกุล (อังกฤษ)", "แผนก", "สถานะ", "ผู้ประกวด", "การโหวต"]];
+    employees().forEach((e) => aoa.push([e.id, e.th, e.en, e.dept, e.active ? "active" : "inactive", e.contestant ? "ใช่" : "ไม่ใช่",
+      db.public[e.id] ? (canVote(e) ? "โหวตแล้ว" : "โหวตแล้ว (ไม่นับ)") : ""]));
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = [14, 26, 26, 16, 12, 12, 16].map((w) => ({ wch: w }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "พนักงาน");
+    XLSX.writeFile(wb, "employees.xlsx");
+  });
+
+  // อัปเดตอัตโนมัติ
+  window.addEventListener("storage", (e) => { if (e.key === STORE_KEY || e.key === SETTINGS_KEY) render(); if (e.key === CONTESTANTS_KEY) renderContestants(); if (e.key === EMPLOYEES_KEY) { renderEmployees(); render(); } });
+  setInterval(() => document.getElementById("s-admin").classList.contains("active") && render(), 5000);
+  if (document.getElementById("s-admin").classList.contains("active")) { render(); restoreTab(); }
+</script>
+</body>
+</html>

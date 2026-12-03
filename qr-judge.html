@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR กรรมการกิตติมศักดิ์ · Aware Costume Contest 2026</title>
+<link rel="stylesheet" href="css/poster.css">
+</head>
+<body>
+<div class="bar">
+  <button onclick="window.print()">🖨 พิมพ์ (A4)</button>
+  <a href="index.html">กลับหน้ารวม</a>
+</div>
+<div class="warn" id="warn" hidden>
+  ⚠️ ตอนนี้เปิดจากไฟล์ในเครื่อง (file:///) QR นี้มือถือคนอื่นจะสแกนไม่ได้
+  ให้อัปโหลดขึ้น GitHub Pages แล้วเปิดหน้านี้จากลิงก์ https://… ก่อนพิมพ์
+  หรือใส่ลิงก์เว็บจริงใน <code>SITE_URL</code> ในไฟล์ <code>js/config.js</code>
+</div>
+
+<main class="poster judge">
+  <span class="tag">Costume Contest</span>
+  <h1>Aware Costume Contest 2026</h1>
+  <div class="kind">เฉพาะกรรมการกิตติมศักดิ์</div>
+  <h2>โหวตตามเกณฑ์</h2>
+  <div class="qr-box"><div id="qr"></div></div>
+  <div class="scan">สแกนเพื่อโหวต</div>
+  <div class="steps">
+    <div class="step"><b>1</b>สแกน QR<br>ด้วยกล้องมือถือ</div>
+    <div class="step"><b>2</b>ใส่ชื่อ<br>กรรมการ</div>
+    <div class="step"><b>3</b>เลือกผู้ประกวด<br>ทีละเกณฑ์ ครบ 4 เกณฑ์</div>
+  </div>
+  <div class="url" id="url"></div>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/qrcode.js"></script>
+<script src="js/poster.js"></script>
+<script>drawPosterQR("judge.html");</script>
+</body>
+</html>
