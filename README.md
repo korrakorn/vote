@@ -19,9 +19,9 @@
 
 ## ตั้งค่า
 
-แก้ไฟล์ `js/config.js` ไฟล์เดียว:
+แก้ไฟล์ `config.js` ไฟล์เดียว:
 
-- `CONTESTANTS` ชื่อและรูปผู้ประกวด (รูปอยู่ในโฟลเดอร์ `images/`)
+- `CONTESTANTS` ชื่อและรูปผู้ประกวด (รูปอยู่ในโฟลเดอร์ ``)
 - `EMPLOYEES` รายชื่อพนักงานที่มีสิทธิ์โหวต
 - `CRITERIA` เกณฑ์ของกรรมการ
 - `JUDGE_COUNT` จำนวนกรรมการ (ตอนนี้ 10)
@@ -46,7 +46,7 @@
 
 คะแนนเก็บใน `localStorage` ของเบราว์เซอร์ จึงนับได้เฉพาะเครื่องเดียว
 ถ้าจะใช้จริงให้คนสแกนจากมือถือของตัวเอง ต้องต่อที่เก็บกลาง (เช่น Google Sheets ผ่าน Apps Script หรือ Firebase)
-โดยแก้ฟังก์ชัน `loadDB / saveDB / resetDB` ใน `js/store.js`
+โดยแก้ฟังก์ชัน `loadDB / saveDB / resetDB` ใน `store.js`
 
 `qrcode.js` — QR Code Generator โดย Kazuhiko Arase (MIT License)
 
